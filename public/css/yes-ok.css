@@ -9,15 +9,36 @@
     --yo-muted: #64748b;
 }
 
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+}
+
 body.yo-app {
     background: var(--yo-paper);
     color: #12202a;
     font-family: "DM Sans", sans-serif;
+    margin: 0;
+    overflow-x: hidden;
+}
+
+body.yo-nav-open {
+    overflow: hidden;
 }
 
 .yo-shell {
     display: flex;
     min-height: 100vh;
+    min-height: 100dvh;
+}
+
+.yo-backdrop {
+    display: none;
 }
 
 .yo-side {
@@ -97,18 +118,36 @@ body.yo-app {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 16px;
+    gap: 12px;
     padding: 22px 28px 0;
+    padding-left: max(28px, env(safe-area-inset-left));
+    padding-right: max(28px, env(safe-area-inset-right));
+    padding-top: max(22px, env(safe-area-inset-top));
+}
+
+.yo-top-left {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
 }
 
 .yo-top h1 {
     margin: 0;
-    font-size: 1.55rem;
+    font-size: clamp(1.15rem, 2.5vw, 1.55rem);
     letter-spacing: -.03em;
+    line-height: 1.2;
+}
+
+.yo-top-actions {
+    flex-shrink: 0;
 }
 
 .yo-body {
     padding: 18px 28px 32px;
+    padding-left: max(28px, env(safe-area-inset-left));
+    padding-right: max(28px, env(safe-area-inset-right));
+    padding-bottom: max(32px, env(safe-area-inset-bottom));
 }
 
 .yo-menu {
@@ -118,20 +157,28 @@ body.yo-app {
     border: 0;
     border-radius: 8px;
     padding: 8px 12px;
+    min-height: 40px;
+    white-space: nowrap;
 }
 
 .month-toolbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 8px;
     margin-bottom: 14px;
 }
 
 .agenda-board {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 280px;
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 300px);
     gap: 18px;
     align-items: start;
+}
+
+.calendar-card,
+.book-panel {
+    min-width: 0;
 }
 
 .calendar-card .card-body {
@@ -139,9 +186,13 @@ body.yo-app {
 }
 
 .month-toolbar strong {
-    font-size: 1.6rem;
+    font-size: clamp(1rem, 2.4vw, 1.6rem);
     letter-spacing: -.03em;
     text-transform: capitalize;
+    min-width: 0;
+    flex: 1;
+    text-align: center;
+    line-height: 1.25;
 }
 
 .month-weekdays,
@@ -230,14 +281,19 @@ body.yo-app {
     border-color: var(--yo-ink);
 }
 
+.week-scroll {
+    min-width: 0;
+}
+
 .week-grid {
     display: grid;
-    grid-template-columns: repeat(7, 1fr);
+    grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 8px;
 }
 
 .week-col {
     min-height: 220px;
+    min-width: 0;
     border: 1px solid var(--yo-line);
     border-radius: 14px;
     padding: 10px;
@@ -317,11 +373,14 @@ body.yo-app {
     padding: 18px 0;
 }
 
+.day-picks-wrap {
+    margin-bottom: 14px;
+}
+
 .day-picks {
     display: grid;
     grid-template-columns: repeat(7, minmax(0, 1fr));
     gap: 8px;
-    margin-bottom: 14px;
 }
 
 .daybtn {
@@ -337,6 +396,7 @@ body.yo-app {
     text-decoration: none;
     min-height: 88px;
     justify-content: center;
+    min-width: 0;
 }
 
 .daybtn .dow {
@@ -735,12 +795,74 @@ body.yo-app {
     color: #fff;
 }
 
+img,
+svg,
+video {
+    max-width: 100%;
+    height: auto;
+}
+
+.table-responsive {
+    width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+/* ---------- Desktop amplio ---------- */
+@media (min-width: 1200px) {
+    .agenda-board {
+        grid-template-columns: minmax(0, 1fr) 320px;
+    }
+
+    .week-grid-wide {
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+}
+
+/* ---------- Tablet / laptop chica ---------- */
+@media (max-width: 1199px) and (min-width: 992px) {
+    .agenda-board {
+        grid-template-columns: minmax(0, 1fr) 260px;
+        gap: 14px;
+    }
+
+    .week-grid-wide {
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+    }
+
+    .daybtn .dnum {
+        font-size: 1.45rem;
+    }
+
+    .daybtn .cnt-label {
+        display: none;
+    }
+}
+
+/* ---------- Tablet y móvil ---------- */
 @media (max-width: 991px) {
+    .yo-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 25;
+        background: rgba(7, 20, 28, .45);
+    }
+
+    .yo-backdrop[hidden] {
+        display: none !important;
+    }
+
     .yo-side {
         position: fixed;
         z-index: 30;
+        left: 0;
+        top: 0;
+        width: min(280px, 86vw);
+        flex-basis: auto;
         transform: translateX(-105%);
         transition: transform .2s ease;
+        box-shadow: 8px 0 30px rgba(0, 0, 0, .2);
     }
 
     .yo-side.open {
@@ -749,63 +871,308 @@ body.yo-app {
 
     .yo-menu {
         display: inline-flex;
+        align-items: center;
+    }
+
+    .yo-top,
+    .yo-body {
+        padding-left: max(14px, env(safe-area-inset-left));
+        padding-right: max(14px, env(safe-area-inset-right));
+    }
+
+    .yo-top {
+        flex-wrap: wrap;
+        padding-top: max(14px, env(safe-area-inset-top));
+    }
+
+    .yo-body {
+        padding-top: 14px;
+        padding-bottom: max(24px, env(safe-area-inset-bottom));
+    }
+
+    .agenda-board {
+        grid-template-columns: 1fr;
+        gap: 14px;
+    }
+
+    .book-panel {
+        order: -1;
+        position: sticky;
+        top: 0;
+        z-index: 5;
+    }
+
+    .calendar-card .card-body {
+        padding: 14px;
+    }
+
+    .month-toolbar {
+        margin-bottom: 10px;
+    }
+
+    .month-toolbar .btn,
+    .btn-week-nav {
+        min-width: 44px;
+        min-height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .view-switch {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        padding-bottom: 2px;
+    }
+
+    .view-switch a {
+        flex: 0 0 auto;
+        min-height: 36px;
+        display: inline-flex;
+        align-items: center;
+    }
+
+    .day-picks-wrap {
+        margin-left: -4px;
+        margin-right: -4px;
+        padding: 0 4px 4px;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+    }
+
+    .day-picks {
+        display: flex;
+        width: max-content;
+        min-width: 100%;
+        gap: 8px;
+    }
+
+    .daybtn {
+        flex: 0 0 auto;
+        width: 72px;
+        min-height: 92px;
+        padding: 10px 6px;
+    }
+
+    .daybtn .dnum {
+        font-size: 1.7rem;
+    }
+
+    .daybtn .cnt {
+        font-size: .7rem;
+    }
+
+    .daybtn .cnt-label {
+        display: none;
+    }
+
+    .week-scroll {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        margin: 0 -4px;
+        padding: 0 4px 6px;
+    }
+
+    .week-grid,
+    .week-grid-wide {
+        grid-template-columns: repeat(7, minmax(148px, 1fr));
+        width: max-content;
+        min-width: 100%;
+    }
+
+    .week-col {
+        min-height: 180px;
+    }
+
+    .month-weekdays {
+        font-size: .65rem;
+        gap: 3px;
+    }
+
+    .month-grid {
+        gap: 3px;
+    }
+
+    .month-cell {
+        min-height: 56px;
+        padding: 6px 4px;
+        border-radius: 10px;
+    }
+
+    .month-cell .cal-pill,
+    .month-cell .cal-block,
+    .month-cell .cal-more {
+        display: none;
+    }
+
+    .month-cell .day-num {
+        width: 28px;
+        height: 28px;
+        font-size: .9rem;
+    }
+
+    .day-apt {
+        padding: 12px;
+        gap: 10px;
+    }
+
+    .day-apt-hour {
+        min-width: 56px;
+    }
+
+    .day-apt-hour strong {
+        font-size: 1.2rem;
+    }
+
+    .day-board-title {
+        font-size: 1.05rem;
+    }
+
+    .book-panel .form-control,
+    .book-panel .form-select,
+    .book-panel input,
+    .book-panel select {
+        font-size: 16px;
+        min-height: 44px;
+        padding: .55rem .7rem;
+    }
+
+    .book-panel .form-check {
+        min-height: 40px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .duration-picks button {
+        min-height: 36px;
+        padding: 6px 12px;
+        font-size: .85rem;
+    }
+
+    .btn-nueva-cita {
+        min-height: 52px;
+        font-size: 1.02rem;
+    }
+
+    .clients-search {
+        flex-direction: column;
+    }
+
+    .client-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .block-list div {
+        flex-wrap: wrap;
     }
 
     .slot-grid {
         grid-template-columns: repeat(2, 1fr);
     }
 
-    .yo-top,
-    .yo-body {
-        padding-left: 16px;
-        padding-right: 16px;
+    .yo-public-bar {
+        flex-wrap: wrap;
+        gap: 8px;
     }
 
-    .agenda-board {
-        grid-template-columns: 1fr;
-    }
-
-    .month-cell {
-        min-height: 72px;
-    }
-
-    .week-grid {
-        grid-template-columns: 1fr;
-    }
-
-    .week-grid-wide {
-        grid-template-columns: 1fr;
-    }
-
-    .day-picks {
-        gap: 6px;
-    }
-
-    .daybtn {
-        min-height: 78px;
-        padding: 8px 2px;
-    }
-
-    .daybtn .dnum {
-        font-size: 1.45rem;
-    }
-
-    .daybtn .cnt {
-        font-size: .65rem;
-    }
-
-    .book-panel {
-        order: -1;
-    }
-
-    .month-toolbar strong {
-        font-size: 1.15rem;
-        text-align: center;
+    .yo-public-bar img {
+        width: 120px;
+        height: 54px;
     }
 }
 
-@media (min-width: 992px) {
+/* ---------- Móvil estrecho ---------- */
+@media (max-width: 575px) {
+    .yo-top h1 {
+        font-size: 1.1rem;
+    }
+
+    .yo-top-actions .btn {
+        font-size: .8rem;
+        padding: .35rem .6rem;
+    }
+
+    .daybtn {
+        width: 64px;
+        min-height: 86px;
+    }
+
+    .daybtn .dnum {
+        font-size: 1.5rem;
+    }
+
+    .day-apt {
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .day-apt-hour {
+        flex-direction: row;
+        align-items: baseline;
+        gap: 8px;
+        min-width: 0;
+    }
+
+    .week-grid,
     .week-grid-wide {
-        grid-template-columns: repeat(7, 1fr);
+        grid-template-columns: repeat(7, minmax(132px, 1fr));
+    }
+
+    .month-weekdays div:nth-child(n) {
+        letter-spacing: 0;
+    }
+
+    .month-cell {
+        min-height: 44px;
+        padding: 4px 2px;
+    }
+
+    .month-cell .day-num {
+        width: 24px;
+        height: 24px;
+        font-size: .8rem;
+    }
+
+    .slot-grid {
+        grid-template-columns: 1fr 1fr;
+        max-height: none;
+    }
+
+    .week-range-label {
+        font-size: .8rem;
+        width: 100%;
+    }
+
+    .estado {
+        font-size: .7rem;
+        padding: 3px 8px;
+    }
+}
+
+/* ---------- Móvil muy chico ---------- */
+@media (max-width: 379px) {
+    .daybtn {
+        width: 56px;
+        min-height: 80px;
+        padding: 8px 2px;
+    }
+
+    .daybtn .dow {
+        font-size: .68rem;
+    }
+
+    .daybtn .dnum {
+        font-size: 1.3rem;
+    }
+
+    .view-switch a {
+        padding: 4px 10px;
+        font-size: .85rem;
+    }
+
+    .btn-nueva-cita {
+        font-size: .95rem;
     }
 }

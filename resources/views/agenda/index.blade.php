@@ -55,16 +55,24 @@
                         <a data-keep class="btn btn-sm" href="{{ route('agenda.index', $query + ['date' => now()->toDateString(), 'month' => now()->format('Y-m'), 'view' => 'day']) }}">Hoy</a>
                         <span class="week-range-label">{{ $weekLabel }}</span>
                     </div>
-                    <div class="day-picks" role="navigation" aria-label="Días de la semana">
-                        @foreach ($weekDays as $wd)
-                            <a data-keep
-                               href="{{ route('agenda.index', $query + ['date' => $wd['date'], 'month' => substr($wd['date'], 0, 7), 'view' => 'day']) }}"
-                               class="daybtn {{ $wd['selected'] ? 'sel' : '' }} {{ $wd['today'] ? 'istoday' : '' }}">
-                                <span class="dow">{{ $wd['dow'] }}</span>
-                                <span class="dnum">{{ $wd['day'] }}</span>
-                                <span class="cnt">{{ $wd['count'] ? $wd['count'].($wd['count'] === 1 ? ' cita' : ' citas') : '—' }}</span>
-                            </a>
-                        @endforeach
+                    <div class="day-picks-wrap">
+                        <div class="day-picks" role="navigation" aria-label="Días de la semana">
+                            @foreach ($weekDays as $wd)
+                                <a data-keep
+                                   href="{{ route('agenda.index', $query + ['date' => $wd['date'], 'month' => substr($wd['date'], 0, 7), 'view' => 'day']) }}"
+                                   class="daybtn {{ $wd['selected'] ? 'sel' : '' }} {{ $wd['today'] ? 'istoday' : '' }}">
+                                    <span class="dow">{{ $wd['dow'] }}</span>
+                                    <span class="dnum">{{ $wd['day'] }}</span>
+                                    <span class="cnt">
+                                        @if ($wd['count'])
+                                            <span class="cnt-num">{{ $wd['count'] }}</span><span class="cnt-label"> {{ $wd['count'] === 1 ? 'cita' : 'citas' }}</span>
+                                        @else
+                                            —
+                                        @endif
+                                    </span>
+                                </a>
+                            @endforeach
+                        </div>
                     </div>
                 @endif
 
@@ -77,6 +85,7 @@
                 @if ($view === 'month')
                     @include('partials.month-calendar', ['route' => 'agenda.index'])
                 @elseif ($view === 'week')
+                    <div class="week-scroll">
                     <div class="week-grid week-grid-wide">
                         @foreach ($weekDays as $i => $wd)
                             @php
@@ -100,9 +109,10 @@
                             </a>
                         @endforeach
                     </div>
+                    </div>
                 @else
                     <div class="day-board {{ ($blocked[$selected] ?? []) !== [] ? 'blocked' : '' }}">
-                        <h3 class="day-board-title">Citas del {{ $dayLabel }}</h3>
+                        <h3 class="day-board-title"><span class="day-board-prefix">Citas del </span>{{ $dayLabel }}</h3>
                         @foreach ($blocked[$selected] ?? [] as $mark)
                             <div class="cal-block mb-2">{{ $mark['label'] }} {{ $mark['reason'] }}</div>
                         @endforeach

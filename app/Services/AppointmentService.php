@@ -5,6 +5,7 @@ namespace App\Services;
 use App\Enums\AppointmentStatus;
 use App\Events\AppointmentCancelled;
 use App\Features\Appointments\Jobs\CreateGoogleCalendarAppointmentJob;
+use App\Features\Appointments\Jobs\SendAppointmentConfirmationWhatsAppJob;
 use App\Features\Appointments\Jobs\SendAppointmentCreatedPushJob;
 use App\Features\Appointments\Jobs\UpdateGoogleCalendarAppointmentJob;
 use App\Models\Appointment;
@@ -152,7 +153,8 @@ class AppointmentService
     }
 
     /**
-     * Validar horario permitido: L-S dentro de BOOKING_SCHEDULE_* (si no es cita forzada)
+     * Validar día permitido: L-S si no es cita forzada.
+     * Fuera del horario habitual (BOOKING_SCHEDULE_*) se avisa en UI, no se bloquea.
      */
     private function validateAllowedSchedule(string $date, string $startTime, string $endTime, bool $forced): void
     {
@@ -163,19 +165,6 @@ class AppointmentService
         $dateObj = Carbon::parse($date);
         // Lunes = 1, Sábado = 6, Domingo = 7
         if ($dateObj->dayOfWeekIso >= 7) {
-            throw new \InvalidArgumentException(BookingSchedule::validationMessagePrefix());
-        }
-
-        $startNorm = strlen($startTime) === 5 ? $startTime . ':00' : $startTime;
-        $endNorm = strlen($endTime) === 5 ? $endTime . ':00' : $endTime;
-
-        $windowStart = BookingSchedule::normalizedStart();
-        $windowEnd = BookingSchedule::normalizedEnd();
-
-        if ($startNorm < $windowStart) {
-            throw new \InvalidArgumentException(BookingSchedule::validationMessagePrefix());
-        }
-        if ($endNorm > $windowEnd) {
             throw new \InvalidArgumentException(BookingSchedule::validationMessagePrefix());
         }
     }
@@ -245,8 +234,16 @@ class AppointmentService
      */
     public function create(array $data, ?User $user): Appointment
     {
-        // Validar cliente existe
-        Client::findOrFail($data['client_id']);
+        $isPersonal = (bool) ($data['is_personal'] ?? false);
+        if ($isPersonal) {
+            $data['client_id'] = null;
+        }
+        if (! $isPersonal) {
+            Client::findOrFail($data['client_id']);
+        }
+        if ($isPersonal && empty($data['title'])) {
+            throw new \InvalidArgumentException('La cita personal requiere un título.');
+        }
 
         $data = $this->resolveAppointmentTimes($data);
 
@@ -278,16 +275,23 @@ class AppointmentService
         $serviceIds = $data['service_ids'] ?? null;
         unset($data['service_ids']);
 
+        $defaultStatus = $isPersonal
+            ? AppointmentStatus::CONFIRMADA->value
+            : AppointmentStatus::PENDIENTE->value;
+
         // Crear cita
         $appointment = Appointment::create([
-            'client_id' => $data['client_id'],
+            'client_id' => $data['client_id'] ?? null,
             'staff_user_id' => $data['staff_user_id'] ?? null,
             'date' => $data['date'],
             'start_time' => $data['start_time'],
             'end_time' => $data['end_time'],
-            'status' => $data['status'] ?? AppointmentStatus::CONFIRMADA->value,
+            'status' => $data['status'] ?? $defaultStatus,
             'notes' => $data['notes'] ?? null,
             'reason' => $data['reason'] ?? null,
+            'location' => $data['location'] ?? null,
+            'is_personal' => $isPersonal,
+            'title' => $isPersonal ? ($data['title'] ?? null) : null,
             'created_by' => $user?->id,
             'booked_by_client' => (bool) ($data['booked_by_client'] ?? false),
             'forced' => $forced,
@@ -301,14 +305,10 @@ class AppointmentService
 
         CreateGoogleCalendarAppointmentJob::dispatch($appointment->id)->onQueue(CreateGoogleCalendarAppointmentJob::QUEUE);
         SendAppointmentCreatedPushJob::dispatch($appointment->id);
-        // Log notificación (sandbox)
-        // $this->logNotification(
-        //     $client->id,
-        //     $appointment->id,
-        //     'WHATSAPP',
-        //     'appointment_created',
-        //     "Nueva cita programada para {$client->full_name} el {$data['date']} a las {$data['start_time']}"
-        // );
+
+        if (! $isPersonal && $appointment->client_id) {
+            SendAppointmentConfirmationWhatsAppJob::dispatch($appointment->id)->onQueue('whatsapp');
+        }
 
         return $appointment->load(['client', 'staff', 'services']);
     }

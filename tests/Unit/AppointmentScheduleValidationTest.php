@@ -3,14 +3,11 @@
 namespace Tests\Unit;
 
 use App\Services\AppointmentService;
-use Illuminate\Foundation\Testing\RefreshDatabase;
 use ReflectionMethod;
 use Tests\TestCase;
 
 class AppointmentScheduleValidationTest extends TestCase
 {
-    use RefreshDatabase;
-
     private AppointmentService $service;
 
     protected function setUp(): void
@@ -26,7 +23,7 @@ class AppointmentScheduleValidationTest extends TestCase
         $method->invoke($this->service, $date, $start, $end, $forced);
     }
 
-    public function test_allowed_schedule_accepts_monday_12_to_20(): void
+    public function test_allowed_schedule_accepts_monday_within_habitual_hours(): void
     {
         $this->validateSchedule('2026-02-09', '12:00', '12:30', false);
         $this->validateSchedule('2026-02-09', '19:30', '20:00', false);
@@ -40,21 +37,15 @@ class AppointmentScheduleValidationTest extends TestCase
         $this->validateSchedule('2026-02-08', '14:00', '14:30', false);
     }
 
-    public function test_allowed_schedule_rejects_before_12(): void
+    public function test_outside_habitual_hours_are_allowed_with_warning_only(): void
     {
-        $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('Horario no permitido');
-        $this->validateSchedule('2026-02-09', '11:00', '11:30', false);
+        // Caso Gilberto: 09:00 ya no se bloquea; solo se avisa en la UI.
+        $this->validateSchedule('2026-02-09', '09:00', '09:30', false);
+        $this->validateSchedule('2026-02-09', '21:00', '21:30', false);
+        $this->assertTrue(true);
     }
 
-    public function test_allowed_schedule_rejects_after_20(): void
-    {
-        $this->expectException(\InvalidArgumentException::class);
-        $this->expectExceptionMessage('Horario no permitido');
-        $this->validateSchedule('2026-02-09', '19:30', '20:30', false);
-    }
-
-    public function test_forced_bypasses_schedule_validation(): void
+    public function test_forced_bypasses_sunday_validation(): void
     {
         $this->validateSchedule('2026-02-08', '10:00', '10:30', true);
         $this->validateSchedule('2026-02-09', '21:00', '21:30', true);

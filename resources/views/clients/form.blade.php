@@ -38,6 +38,10 @@
                                 <label class="form-label">Correo <span class="text-secondary">(opcional)</span></label>
                                 <input type="email" name="email" value="{{ old('email', $client->email) }}" class="form-control">
                             </div>
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Fecha de nacimiento</label>
+                                <input type="date" name="birth_date" value="{{ old('birth_date', optional($client->birth_date)->format('Y-m-d')) }}" class="form-control" max="{{ now()->subDay()->toDateString() }}">
+                            </div>
                         </div>
                         <label class="form-check mb-4">
                             <input class="form-check-input" type="checkbox" name="consent_notifications" value="1" @checked(old('consent_notifications', $client->consent_notifications ?? true))>

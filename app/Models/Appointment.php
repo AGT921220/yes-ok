@@ -29,6 +29,9 @@ class Appointment extends Model
         'status',
         'notes',
         'reason',
+        'location',
+        'is_personal',
+        'title',
         'created_by',
         'booked_by_client',
         'forced',
@@ -41,6 +44,7 @@ class Appointment extends Model
 
     protected $attributes = [
         'type' => 'presencial',
+        'is_personal' => false,
     ];
 
     protected $casts = [
@@ -48,7 +52,17 @@ class Appointment extends Model
         'status' => AppointmentStatus::class,
         'booked_by_client' => 'boolean',
         'forced' => 'boolean',
+        'is_personal' => 'boolean',
     ];
+
+    public function displayName(): string
+    {
+        if ($this->is_personal) {
+            return $this->title ?: 'Cita personal';
+        }
+
+        return $this->client?->full_name ?: 'Sin cliente';
+    }
 
     /**
      * Relación con cliente

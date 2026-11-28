@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yes-Ok — Prototipo actualizado: agenda móvil, ficha con fecha de nacimiento y confirmación por WhatsApp</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0f2a43;color:#17202b}
+header{padding:22px 20px 6px;color:#fff;max-width:1100px;margin:auto}
+header h1{margin:0 0 6px;font-size:28px}
+header p{color:#cfe3f2;margin:0;max-width:760px;line-height:1.5}
+main{max-width:1100px;margin:auto;padding:0 20px 40px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.chip{border:2px solid #5eead4;background:transparent;color:#fff;padding:9px 16px;border-radius:999px;cursor:pointer;font-weight:700;font-size:15px}
+.chip.on{background:#0fb5a6;border-color:#0fb5a6}
+.viewbar{display:flex;gap:8px;margin:6px 0 16px}
+.viewbar button{flex:0 0 auto;border:2px solid #f59e0b;background:transparent;color:#fff;padding:9px 18px;border-radius:999px;cursor:pointer;font-weight:800;font-size:15px}
+.viewbar button.on{background:#f59e0b;color:#17202b}
+.stage{display:flex;justify-content:center}
+.frame{width:100%;transition:max-width .25s}
+.frame.phone{max-width:410px}
+.frame.desktop{max-width:1100px}
+.panel{background:#fff;border-radius:22px;padding:18px;margin-bottom:18px}
+.panel h2{margin:2px 0 4px;color:#0f2a43;font-size:21px}
+.panel .sub{color:#64748b;font-size:14px;margin:0 0 12px;line-height:1.5}
+/* Selector de semana: días GRANDES */
+.weeknav{display:flex;align-items:center;gap:10px;margin:10px 0}
+.weeknav button{border:1px solid #cbd6e2;background:#eef2f7;border-radius:12px;font-size:22px;font-weight:800;padding:10px 16px;cursor:pointer;color:#0f2a43}
+.weeklabel{font-weight:800;color:#0f2a43;font-size:17px;text-align:center;flex:1}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.daybtn{border:2px solid #d9e2ec;background:#f8fafc;border-radius:16px;padding:10px 2px 8px;cursor:pointer;text-align:center;color:#334155}
+.daybtn .dow{display:block;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+.daybtn .dnum{display:block;font-size:30px;font-weight:800;line-height:1.15;color:#0f2a43}
+.daybtn .cnt{display:block;font-size:12px;color:#64748b;font-weight:700}
+.daybtn.sel{border-color:#0fb5a6;background:#ecfdf5}
+.daybtn.sel .dnum{color:#0a7c72}
+.daytitle{font-size:20px;font-weight:800;color:#0f2a43;margin:16px 0 10px}
+/* Tarjetas de cita del día */
+.appt{display:flex;gap:12px;border:1px solid #e2e8f0;border-left:8px solid #0fb5a6;border-radius:14px;padding:12px 14px;margin-bottom:10px;background:#fff}
+.appt .hour{font-size:21px;font-weight:800;color:#0f2a43;min-width:86px;line-height:1.2}
+.appt .hour small{display:block;font-size:12px;color:#64748b;font-weight:700}
+.appt .what{flex:1}
+.appt .what b{font-size:16px;color:#17202b}
+.appt .what span{display:block;font-size:14px;color:#475569;margin-top:2px;line-height:1.45}
+.estado{display:inline-block;font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px;margin-top:6px}
+.est-conf{background:#dcfce7;color:#166534}.est-pend{background:#fef9c3;color:#854d0e}.est-canc{background:#fee2e2;color:#991b1b}
+.empty{border:2px dashed #cbd6e2;border-radius:14px;padding:18px;text-align:center;color:#64748b;font-weight:700}
+/* Formulario */
+label{font-size:14px;font-weight:700;color:#334155;display:block;margin:12px 0 4px}
+select,input,textarea{width:100%;padding:12px;border:1px solid #cbd6e2;border-radius:10px;font-size:16px}
+.btn{width:100%;background:#0fb5a6;color:#fff;border:0;border-radius:12px;padding:14px;font-weight:800;font-size:16px;cursor:pointer;margin-top:14px}
+.btn2{width:100%;background:#eef2f7;color:#0f2a43;border:1px solid #d9e2ec;border-radius:12px;padding:12px;font-weight:700;font-size:15px;cursor:pointer;margin-top:8px}
+.note{background:#fffbeb;border:1px solid #f59e0b;border-radius:10px;padding:10px;font-size:14px;margin-top:10px;display:none;line-height:1.5}
+.meta{font-size:14px;color:#475569;background:#f1f5f9;border-radius:10px;padding:10px;margin-top:8px;line-height:1.55}
+.hint{font-size:13px;color:#64748b;margin-top:4px;line-height:1.45}
+/* Maqueta WhatsApp */
+.waphone{background:#0b141a;border-radius:26px;padding:14px;max-width:380px;margin:auto}
+.wahead{color:#e9edef;font-weight:800;font-size:15px;padding:4px 6px 10px}
+.wahead small{display:block;color:#8696a0;font-weight:600;font-size:12px;margin-top:2px}
+.wabody{background:#efeae2;border-radius:14px;padding:12px;min-height:180px}
+.wamsg{background:#fff;border-radius:10px;padding:10px 12px;font-size:14.5px;line-height:1.5;color:#111b21;box-shadow:0 1px 1px rgba(0,0,0,.13);white-space:pre-line}
+.wamsg .tm{display:block;text-align:right;font-size:11px;color:#667781;margin-top:4px}
+.wabtns{display:flex;gap:8px;margin-top:10px}
+.wabtns span{flex:1;background:#fff;border-radius:10px;text-align:center;padding:9px;font-weight:800;color:#00a5f4;font-size:14px;box-shadow:0 1px 1px rgba(0,0,0,.13)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+@media(max-width:860px){.grid2{grid-template-columns:1fr}.week{gap:5px}.daybtn .dnum{font-size:25px}.appt .hour{min-width:74px;font-size:19px}}
+footer{color:#9fc3d8;max-width:1100px;margin:auto;padding:0 20px 30px;font-size:13px;line-height:1.5}
+.tag{display:inline-block;background:#0fb5a6;color:#fff;font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px;margin-left:8px;vertical-align:middle}
+</style></head><body>
+<header>
+<h1>Yes-Ok — Prototipo actualizado</h1>
+<p>Lo nuevo: <b>agenda pensada primero para el celular</b> (días y fechas grandes), <b>ficha del cliente con fecha de nacimiento</b>, <b>confirmación automática por WhatsApp</b> al agendar y <b>recordatorios con doble confirmación</b>. Se mantienen las plantillas por profesión de siempre.</p>
+<div class="bar" id="profBar"></div>
+<div class="viewbar">
+<button id="vPhone" class="on" onclick="setView('phone')">📱 Celular</button>
+<button id="vDesk" onclick="setView('desktop')">💻 Computadora</button>
+</div>
+</header>
+<main><div class="stage"><div class="frame phone" id="frame">
+
+<div class="panel">
+<h2>1. Mi agenda <span class="tag">NUEVO</span></h2>
+<p class="sub">Selector de semana con botones grandes: número de día y nombre corto. Sin tablas chicas ni texto apretado.</p>
+<div class="weeknav"><button onclick="moveWeek(-1)" aria-label="Semana anterior">‹</button><div class="weeklabel" id="weekLabel"></div><button onclick="moveWeek(1)" aria-label="Semana siguiente">›</button></div>
+<div class="week" id="week"></div>
+<div class="daytitle" id="dayTitle"></div>
+<div id="dayList"></div>
+<button class="btn" onclick="document.getElementById('tipo').scrollIntoView({behavior:'smooth'})">+ Nueva cita</button>
+</div>
+
+<div class="panel">
+<h2>2. Nueva cita — ficha del cliente <span class="tag">NUEVO</span></h2>
+<p class="sub">Al crear la cita se llena la ficha: nombre completo, <b>fecha de nacimiento</b> y WhatsApp. La fecha de nacimiento queda en la ficha del cliente y sirve para su seguimiento y para felicitarlo en su cumpleaños.</p>
+<label>Tipo de cita (de tu plantilla)</label><select id="tipo" onchange="fill()"></select><div class="meta" id="meta"></div>
+<label>Nombre completo del cliente</label><input id="cliente" placeholder="Ej. Manuel Ortiz Anchondo">
+<label>Fecha de nacimiento</label><input id="nacimiento" type="date">
+<p class="hint">Nuevo campo. Se guarda en la ficha del cliente/paciente, no hay que pedirlo en cada cita.</p>
+<label>WhatsApp del cliente</label><input id="wa" inputmode="tel" placeholder="Ej. 614 000 0000">
+<label>Fecha de la cita</label><input id="fecha" type="date" value="2026-11-27" onchange="syncDay()">
+<label>Hora</label><input id="hora" type="time" value="18:00" onchange="checkHour()">
+<div class="note" id="warn">Fuera del horario habitual configurado (hoy Yes-Ok solo permite 10:00–20:00 y el selector llega a 19:30). En la mejora pedida: la cita de las 9:00 a.m. SÍ se puede crear — se avisa, no se bloquea — y el horario debe ser configurable por negocio.</div>
+<label>Lugar / ubicación</label><input id="lugar" placeholder="Dirección o link de Google Maps">
+<p class="hint">Nuevo campo. Hoy esto se escribe en «Motivo» porque no existe campo de lugar.</p>
+<button class="btn" onclick="save()">Guardar cita y enviar confirmación</button>
+<button class="btn2" onclick="personal()">Es personal / Sin cliente</button>
+<p class="hint">En una cita personal no se pide cliente, ni WhatsApp, ni fecha de nacimiento (ajuste ya pedido antes y hoy no existe en Yes-Ok).</p>
+</div>
+
+<div class="panel">
+<h2>3. Confirmación por WhatsApp <span class="tag">NUEVO</span></h2>
+<p class="sub">Al guardar la cita, Yes-Ok envía solo este mensaje desde el WhatsApp del negocio. El cliente puede responder para confirmar o cancelar. Ejemplo real en el que se basa: la cita de Fisionova.</p>
+<div class="waphone"><div class="wahead">Fisionova <small>WhatsApp del negocio</small></div>
+<div class="wabody"><div class="wamsg" id="waMsg">Hola Manuel Ortiz. Somos Fisionova. Te escribimos para notificar que tu cita ha sido agendada con éxito para el día 27 de noviembre de 2026 a las 6:00 p.m. en Calle 31 #1204, Chihuahua. Dudas: [teléfono del negocio].<span class="tm">18:02 ✓✓</span></div>
+<div class="wabtns"><span>✅ Confirmo</span><span>✖ Cancelar</span></div></div></div>
+<p class="sub" style="margin-top:12px">Recordatorios automáticos (propuesta ajustable): <b>24 horas antes</b> y <b>el mismo día</b> de la cita, pidiendo confirmar o cancelar. La agenda refleja el estado de cada cita: <span class="estado est-conf">Confirmada</span> <span class="estado est-pend">Pendiente</span> <span class="estado est-canc">Cancelada</span></p>
+</div>
+
+<div class="panel">
+<h2>4. Link público — vista del cliente</h2>
+<p class="sub" id="pubTitle" style="font-weight:800;color:#0f2a43"></p><div id="pubList"></div>
+<label>Tu nombre</label><input placeholder="Nombre"><label>Tu WhatsApp</label><input placeholder="Solo para tu confirmación">
+<button class="btn" onclick="document.getElementById('pubOk').style.display='block'">Confirmar mi cita</button>
+<div class="note" id="pubOk" style="background:#ecfdf5;border-color:#0fb5a6">Listo. Recibirás confirmación con ubicación, qué llevar y opción de reagendar. Sin descargar ninguna app.</div>
+<p class="hint">Sin crear cuenta. Solo horarios libres y tipos de cita activos.</p>
+</div>
+
+</div></div></main>
+<footer>Prototipo de demostración — no guarda datos reales. Acompaña al documento «Especificación para Alfredo: mejoras de Yes-Ok estilo AgendaPro» y al PDF de plantillas por profesión. La estructura de confirmación y recordatorios reproduce el concepto público de funcionamiento observado en AgendaPro (software de terceros); no se copia su código ni su marca.</footer>
+<script>
+const DATA={
+Inmobiliaria:{color:"#0ea5a4",types:[["Mostrar casa",45,"Presencial en la propiedad","Dirección + link Maps, identificación"],["Primera asesoría",60,"Oficina o videollamada","Objetivo, presupuesto y zona"],["Firma de contrato",60,"Oficina o notaría","Identificaciones y apartado"],["Entrega de llaves",45,"En la propiedad","Acta de entrega e inventario"]]},
+Abogados:{color:"#2563eb",types:[["Primera consulta",60,"Despacho o videollamada","Resumen breve del caso"],["Seguimiento de caso",30,"Despacho o teléfono","Número de expediente"],["Firma de documentos",45,"Despacho o notaría","Documentos a firmar"],["Audiencia",120,"Juzgado","No reagendable por el cliente"]]},
+Contadores:{color:"#d97706",types:[["Primera asesoría fiscal",60,"Oficina o videollamada","Régimen y actividad"],["Entrega de documentos",30,"Oficina o digital","Facturas y estados del mes"],["Revisión de declaración",45,"Oficina o videollamada","Periodo fiscal obligatorio"],["Cierre anual",90,"Oficina","Documentación anual completa"]]},
+Psicologos:{color:"#7c3aed",types:[["Primera sesión",60,"Consultorio o en línea","Formulario previo confidencial"],["Sesión de seguimiento",50,"Consultorio o en línea","Semanal, misma hora, margen 10 min"],["Sesión de pareja",60,"Consultorio","Nombres de asistentes"],["Sesión en línea",50,"Videollamada","Link privado por sesión"]]}
+};
+let prof="Inmobiliaria";
+/* Semana base de demostración: lunes 23 al domingo 29 de noviembre de 2026 */
+let monday=new Date(2026,10,23); let selDay="2026-11-27";
+const DOW=["lun","mar","mié","jue","vie","sáb","dom"];
+const MONTHS=["enero","febrero","marzo","abril","mayo","junio","julio","agosto","septiembre","octubre","noviembre","diciembre"];
+const appts={
+"2026-11-27":[{h:"18:00",t:"Sesión de terapia",c:"Manuel Ortiz — Fisionova (ejemplo real)",l:"Calle 31 #1204, Chihuahua",e:"pend",col:"#7c3aed"}],
+"2026-11-28":[{h:"09:00",t:"Reunión",c:"Gilberto Corral",l:"Por definir",e:"conf",col:"#0ea5a4"},{h:"12:00",t:"Maestría — Meet",c:"Personal",l:"En línea",e:"conf",col:"#6366f1"},{h:"19:00",t:"Boda civil",c:"Personal",l:"Club Campestre",e:"pend",col:"#8b5cf6"}],
+"2026-11-25":[{h:"10:30",t:"Primera asesoría",c:"Cliente nuevo",l:"Oficina",e:"canc",col:"#0ea5a4"}]
+};
+function iso(d){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function renderProf(){document.getElementById('profBar').innerHTML=Object.keys(DATA).map(p=>'<button class="chip '+(p===prof?'on':'')+'" onclick="setProf(\''+p+'\')">'+p+'</button>').join('')}
+function setProf(p){prof=p;renderProf();fillTypes()}
+function setView(v){document.getElementById('frame').className='frame '+(v==='phone'?'phone':'desktop');document.getElementById('vPhone').className=v==='phone'?'on':'';document.getElementById('vDesk').className=v==='desktop'?'on':''}
+function renderWeek(){
+  const end=new Date(monday); end.setDate(end.getDate()+6);
+  document.getElementById('weekLabel').textContent="Semana del "+monday.getDate()+" al "+end.getDate()+" de "+MONTHS[end.getMonth()]+" de "+end.getFullYear();
+  let html="";
+  for(let i=0;i<7;i++){const d=new Date(monday); d.setDate(d.getDate()+i); const k=iso(d); const n=(appts[k]||[]).length;
+    html+='<button class="daybtn '+(k===selDay?'sel':'')+'" onclick="pickDay(\''+k+'\')"><span class="dow">'+DOW[i]+'</span><span class="dnum">'+d.getDate()+'</span><span class="cnt">'+(n?n+(n===1?' cita':' citas'):'—')+'</span></button>';}
+  document.getElementById('week').innerHTML=html; renderDay();
+}
+function pickDay(k){selDay=k; const f=document.getElementById('fecha'); if(f) f.value=k; renderWeek()}
+function moveWeek(dir){monday.setDate(monday.getDate()+7*dir); const d=new Date(monday); selDay=iso(d); renderWeek()}
+function estChip(e){return e==='conf'?'<span class="estado est-conf">Confirmada</span>':e==='canc'?'<span class="estado est-canc">Cancelada</span>':'<span class="estado est-pend">Pendiente de confirmar</span>'}
+function renderDay(){
+  const d=new Date(selDay+"T12:00:00");
+  document.getElementById('dayTitle').textContent="Citas del "+DOW[(d.getDay()+6)%7]+" "+d.getDate()+" de "+MONTHS[d.getMonth()];
+  const list=appts[selDay]||[];
+  document.getElementById('dayList').innerHTML=list.length?list.slice().sort((a,b)=>a.h.localeCompare(b.h)).map(a=>'<div class="appt" style="border-left-color:'+a.col+'"><div class="hour">'+a.h+'<small>'+a.t.split(' ')[0]+'</small></div><div class="what"><b>'+a.t+'</b><span>'+a.c+'</span><span>📍 '+a.l+'</span>'+estChip(a.e)+'</div></div>').join(''):'<div class="empty">Sin citas este día. Toca «+ Nueva cita» para agendar.</div>';
+}
+function syncDay(){const v=document.getElementById('fecha').value; if(!v) return; const d=new Date(v+"T12:00:00"); monday=new Date(d); monday.setDate(d.getDate()-((d.getDay()+6)%7)); selDay=v; renderWeek()}
+function fillTypes(){const s=document.getElementById('tipo');s.innerHTML=DATA[prof].types.map((t,i)=>'<option value="'+i+'">'+t[0]+' — '+t[1]+' min</option>').join('');fill();document.getElementById('pubTitle').textContent='Agenda — '+prof;document.getElementById('pubList').innerHTML=DATA[prof].types.map(t=>'<div style="border:1px solid #e2e8f0;border-radius:10px;padding:10px;margin-bottom:7px"><b>'+t[0]+'</b> · '+t[1]+' min<br><span style="font-size:13px;color:#64748b">'+t[2]+'</span></div>').join('')}
+function fill(){const t=DATA[prof].types[document.getElementById('tipo').value];document.getElementById('meta').innerHTML='<b>Duración:</b> '+t[1]+' min<br><b>Modalidad:</b> '+t[2]+'<br><b>Qué pedir:</b> '+t[3]+'<br><b>Recordatorios:</b> 24 h antes y el mismo día (propuesta ajustable)'}
+function checkHour(){const v=document.getElementById('hora').value;document.getElementById('warn').style.display=(v && (v<"10:00"||v>"20:00"))?"block":"none"}
+function fechaLarga(v){const d=new Date(v+"T12:00:00"); return d.getDate()+" de "+MONTHS[d.getMonth()]+" de "+d.getFullYear()}
+function hora12(v){let[h,m]=v.split(':').map(Number); const ap=h>=12?'p.m.':'a.m.'; h=h%12||12; return h+':'+String(m).padStart(2,'0')+' '+ap}
+function save(){
+  const t=DATA[prof].types[document.getElementById('tipo').value];
+  const c=document.getElementById('cliente').value.trim()||'Cliente';
+  const f=document.getElementById('fecha').value||selDay; const h=document.getElementById('hora').value||'10:00';
+  const lug=document.getElementById('lugar').value.trim()||'Por definir';
+  (appts[f]=appts[f]||[]).push({h:h,t:t[0],c:c,l:lug,e:'pend',col:DATA[prof].color});
+  selDay=f; syncDay();
+  document.getElementById('waMsg').innerHTML='Hola '+c+'. Somos [Tu negocio]. Te escribimos para notificar que tu cita ha sido agendada con éxito para el día '+fechaLarga(f)+' a las '+hora12(h)+' en '+lug+'. Dudas: [teléfono del negocio].<span class="tm">✓✓</span>';
+  document.getElementById('waMsg').scrollIntoView({behavior:'smooth',block:'center'}); checkHour();
+}
+function personal(){document.getElementById('cliente').value='';document.getElementById('wa').value='';document.getElementById('nacimiento').value='';alert('Modo personal: no se pide cliente, ni WhatsApp, ni fecha de nacimiento. Solo título, fecha y hora.')}
+renderProf();fillTypes();renderWeek();checkHour();
+</script></body></html>

@@ -23,6 +23,7 @@ class ClientResource extends JsonResource
             'full_name' => $this->full_name,
             'whatsapp' => $this->whatsapp,
             'email' => $this->email,
+            'birth_date' => $this->birth_date?->format('Y-m-d'),
             'consent_notifications' => $this->consent_notifications,
             'otp_verified' => $this->otp_verified,
             'created_at' => $this->created_at,

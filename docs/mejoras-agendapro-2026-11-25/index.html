@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Yes-Ok — Agenda (versión renovada, funcional)</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#0f2a43;color:#17202b}
+header{padding:22px 20px 6px;color:#fff;max-width:1100px;margin:auto}
+header h1{margin:0 0 4px;font-size:28px}
+header p{color:#cfe3f2;margin:0;max-width:780px;line-height:1.5}
+main{max-width:1100px;margin:auto;padding:0 20px 40px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}
+.chip{border:2px solid #5eead4;background:transparent;color:#fff;padding:9px 16px;border-radius:999px;cursor:pointer;font-weight:700;font-size:15px}
+.chip.on{background:#0fb5a6;border-color:#0fb5a6}
+.viewbar{display:flex;gap:8px;margin:6px 0 16px}
+.viewbar button{border:2px solid #f59e0b;background:transparent;color:#fff;padding:9px 18px;border-radius:999px;cursor:pointer;font-weight:800;font-size:15px}
+.viewbar button.on{background:#f59e0b;color:#17202b}
+.stage{display:flex;justify-content:center}
+.frame{width:100%;transition:max-width .25s}
+.frame.phone{max-width:420px}
+.frame.desktop{max-width:1100px}
+.panel{background:#fff;border-radius:22px;padding:18px;margin-bottom:18px}
+.panel h2{margin:2px 0 4px;color:#0f2a43;font-size:21px}
+.panel .sub{color:#64748b;font-size:14px;margin:0 0 12px;line-height:1.5}
+.tag{display:inline-block;background:#0fb5a6;color:#fff;font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px;margin-left:8px;vertical-align:middle}
+/* Selector de semana: días GRANDES (celular primero) */
+.weeknav{display:flex;align-items:center;gap:10px;margin:10px 0}
+.weeknav button{border:1px solid #cbd6e2;background:#eef2f7;border-radius:12px;font-size:22px;font-weight:800;padding:10px 16px;cursor:pointer;color:#0f2a43}
+.weeknav .today{font-size:15px;padding:11px 14px}
+.weeklabel{font-weight:800;color:#0f2a43;font-size:17px;text-align:center;flex:1}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:8px}
+.daybtn{border:2px solid #d9e2ec;background:#f8fafc;border-radius:16px;padding:10px 2px 8px;cursor:pointer;text-align:center;color:#334155}
+.daybtn .dow{display:block;font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.4px}
+.daybtn .dnum{display:block;font-size:30px;font-weight:800;line-height:1.15;color:#0f2a43}
+.daybtn .cnt{display:block;font-size:12px;color:#64748b;font-weight:700}
+.daybtn.sel{border-color:#0fb5a6;background:#ecfdf5}
+.daybtn.sel .dnum{color:#0a7c72}
+.daybtn.istoday{border-color:#f59e0b}
+.daytitle{font-size:20px;font-weight:800;color:#0f2a43;margin:16px 0 10px}
+/* Vista semanal amplia (computadora) */
+.weekgrid{display:none}
+.frame.desktop .weekgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:10px;margin-top:14px}
+.frame.desktop .daylist-wrap{display:none}
+.wcol{border:1px solid #e2e8f0;border-radius:14px;padding:10px;min-height:150px;background:#f8fafc}
+.wcol h4{margin:0 0 8px;font-size:14px;color:#0f2a43;text-align:center}
+.wcol .mini{font-size:13px;background:#fff;border:1px solid #e2e8f0;border-left:6px solid #0fb5a6;border-radius:9px;padding:7px 8px;margin-bottom:7px;line-height:1.4;cursor:pointer}
+.wcol .mini b{display:block;font-size:14px}
+/* Tarjetas de cita del día */
+.appt{display:flex;gap:12px;border:1px solid #e2e8f0;border-left:8px solid #0fb5a6;border-radius:14px;padding:12px 14px;margin-bottom:10px;background:#fff}
+.appt .hour{font-size:21px;font-weight:800;color:#0f2a43;min-width:82px;line-height:1.2}
+.appt .hour small{display:block;font-size:12px;color:#64748b;font-weight:700}
+.appt .what{flex:1}
+.appt .what b{font-size:16px;color:#17202b}
+.appt .what span{display:block;font-size:14px;color:#475569;margin-top:2px;line-height:1.45}
+.appt .acts{display:flex;flex-direction:column;gap:6px}
+.appt .acts button{border:1px solid #d9e2ec;background:#eef2f7;border-radius:9px;padding:7px 10px;font-weight:700;font-size:13px;cursor:pointer;color:#0f2a43}
+.estado{display:inline-block;font-size:12px;font-weight:800;border-radius:999px;padding:3px 10px;margin-top:6px;cursor:pointer;border:0}
+.est-conf{background:#dcfce7;color:#166534}.est-pend{background:#fef9c3;color:#854d0e}.est-canc{background:#fee2e2;color:#991b1b}
+.empty{border:2px dashed #cbd6e2;border-radius:14px;padding:18px;text-align:center;color:#64748b;font-weight:700}
+/* Formulario */
+label{font-size:14px;font-weight:700;color:#334155;display:block;margin:12px 0 4px}
+select,input,textarea{width:100%;padding:12px;border:1px solid #cbd6e2;border-radius:10px;font-size:16px}
+.btn{width:100%;background:#0fb5a6;color:#fff;border:0;border-radius:12px;padding:14px;font-weight:800;font-size:16px;cursor:pointer;margin-top:14px}
+.btn2{width:100%;background:#eef2f7;color:#0f2a43;border:1px solid #d9e2ec;border-radius:12px;padding:12px;font-weight:700;font-size:15px;cursor:pointer;margin-top:8px}
+.btnwa{display:block;text-align:center;width:100%;background:#25d366;color:#075e54;text-decoration:none;border-radius:12px;padding:14px;font-weight:800;font-size:16px;margin-top:12px}
+.note{background:#fffbeb;border:1px solid #f59e0b;border-radius:10px;padding:10px;font-size:14px;margin-top:10px;display:none;line-height:1.5}
+.okbox{background:#ecfdf5;border:1px solid #0fb5a6;border-radius:10px;padding:10px;font-size:14px;margin-top:10px;display:none;line-height:1.5}
+.meta{font-size:14px;color:#475569;background:#f1f5f9;border-radius:10px;padding:10px;margin-top:8px;line-height:1.55}
+.hint{font-size:13px;color:#64748b;margin-top:4px;line-height:1.45}
+.checkrow{display:flex;gap:10px;align-items:center;margin-top:14px;background:#f1f5f9;border-radius:10px;padding:10px 12px}
+.checkrow input{width:22px;height:22px}
+.checkrow label{margin:0;font-size:15px}
+/* Maqueta WhatsApp */
+.waphone{background:#0b141a;border-radius:26px;padding:14px;max-width:380px;margin:auto}
+.wahead{color:#e9edef;font-weight:800;font-size:15px;padding:4px 6px 10px}
+.wahead small{display:block;color:#8696a0;font-weight:600;font-size:12px;margin-top:2px}
+.wabody{background:#efeae2;border-radius:14px;padding:12px;min-height:160px}
+.wamsg{background:#fff;border-radius:10px;padding:10px 12px;font-size:14.5px;line-height:1.5;color:#111b21;box-shadow:0 1px 1px rgba(0,0,0,.13);white-space:pre-line}
+.wamsg .tm{display:block;text-align:right;font-size:11px;color:#667781;margin-top:4px}
+@media(max-width:860px){.week{gap:5px}.daybtn .dnum{font-size:25px}.appt .hour{min-width:72px;font-size:19px}}
+footer{color:#9fc3d8;max-width:1100px;margin:auto;padding:0 20px 30px;font-size:13px;line-height:1.55}
+</style></head><body>
+<header>
+<h1>Yes-Ok — Agenda renovada</h1>
+<p id="bizLine">Agenda funcional: crea, edita y cancela citas; se guardan en este navegador. Vista pensada <b>primero para el celular</b>, confirmación por WhatsApp al agendar y recordatorios con doble confirmación.</p>
+<div class="bar" id="profBar"></div>
+<div class="viewbar">
+<button id="vPhone" class="on" onclick="setView('phone')">📱 Celular</button>
+<button id="vDesk" onclick="setView('desktop')">💻 Computadora</button>
+</div>
+</header>
+<main><div class="stage"><div class="frame phone" id="frame">
+
+<div class="panel">
+<h2>1. Mi agenda</h2>
+<p class="sub">Toca un día para ver sus citas. En computadora se suma la vista semanal amplia, abajo.</p>
+<div class="weeknav"><button onclick="moveWeek(-1)" aria-label="Semana anterior">‹</button><button class="today" onclick="goToday()">Hoy</button><div class="weeklabel" id="weekLabel"></div><button onclick="moveWeek(1)" aria-label="Semana siguiente">›</button></div>
+<div class="week" id="week"></div>
+<div class="daylist-wrap"><div class="daytitle" id="dayTitle"></div><div id="dayList"></div></div>
+<div class="weekgrid" id="weekGrid"></div>
+<button class="btn" onclick="nuevaCita()">+ Nueva cita</button>
+<p class="hint">Toca la etiqueta de estado de una cita para cambiarla: Pendiente → Confirmada → Cancelada.</p>
+</div>
+
+<div class="panel">
+<h2 id="formTitle">2. Nueva cita — ficha completa</h2>
+<label>Tipo de cita (de tu plantilla)</label><select id="tipo" onchange="fillMeta()"></select><div class="meta" id="meta"></div>
+<div class="checkrow"><input type="checkbox" id="personal" onchange="togglePersonal()"><label for="personal">Es personal / Sin cliente</label></div>
+<div id="clientFields">
+<label>Nombre completo del cliente</label><input id="cliente" placeholder="Ej. Manuel Ortiz Anchondo">
+<label>Fecha de nacimiento</label><input id="nacimiento" type="date">
+<p class="hint">Se guarda en la ficha del cliente: sirve para identificarlo y para felicitarlo en su cumpleaños.</p>
+<label>WhatsApp del cliente</label><input id="wa" inputmode="tel" placeholder="Ej. 614 000 0000">
+</div>
+<label>Fecha de la cita</label><input id="fecha" type="date" onchange="checkHour()">
+<label>Hora</label><input id="hora" type="time" value="09:00" onchange="checkHour()">
+<div class="note" id="warn"></div>
+<label>Lugar / ubicación</label><input id="lugar" placeholder="Dirección o link de Google Maps">
+<button class="btn" id="saveBtn" onclick="save()">Guardar cita y preparar confirmación</button>
+<button class="btn2" id="cancelEditBtn" style="display:none" onclick="cancelEdit()">Cancelar edición</button>
+<div class="okbox" id="saved"></div>
+</div>
+
+<div class="panel">
+<h2>3. WhatsApp: confirmación y recordatorios</h2>
+<p class="sub">Al guardar, aquí se genera el mensaje ya llenado. El botón verde lo abre en WhatsApp al número del cliente, listo para enviar. Cuando se conecte el envío automático (ver config.js), este mismo mensaje saldrá solo.</p>
+<div class="waphone"><div class="wahead"><span id="waBiz">Negocio</span><small>WhatsApp del negocio</small></div>
+<div class="wabody"><div class="wamsg" id="waMsg">Aquí aparecerá el mensaje de la última cita guardada.<span class="tm">✓✓</span></div></div></div>
+<a class="btnwa" id="waSend" href="#" target="_blank" rel="noopener">Enviar confirmación por WhatsApp</a>
+<button class="btn2" onclick="prepararRecordatorio()">Preparar recordatorio de esta cita</button>
+<a class="btnwa" id="waSendRec" href="#" target="_blank" rel="noopener" style="display:none">Enviar recordatorio por WhatsApp</a>
+<p class="hint" id="recHint">Recordatorios (propuesta ajustable en config.js): uno 24 horas antes y otro el mismo día. El recordatorio pide confirmar o cancelar; la respuesta se marca en la agenda con el estado de la cita.</p>
+</div>
+
+<div class="panel">
+<h2>4. Link público — vista del cliente</h2>
+<p class="sub" id="pubTitle" style="font-weight:800;color:#0f2a43"></p><div id="pubList"></div>
+<p class="hint">Sin crear cuenta. Solo horarios libres y tipos de cita activos. (Vista de demostración, como en el prototipo anterior.)</p>
+</div>
+
+</div></div></main>
+<footer>Yes-Ok renovado — versión funcional de navegador para probar y para que Alfredo la pase a su servidor. Los datos se guardan en este navegador (localStorage). La estructura de confirmación y recordatorios reproduce el concepto público de funcionamiento observado en AgendaPro (software de terceros); el código es propio.</footer>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body></html>

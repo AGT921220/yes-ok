@@ -39,6 +39,7 @@ class StoreClientRequest extends FormRequest
                 Rule::unique('clients', 'email'),
                 Rule::unique('users', 'email'),
             ],
+            'birth_date' => ['nullable', 'date', 'before:today'],
             'consent_notifications' => ['boolean'],
         ];
     }
@@ -79,6 +80,8 @@ class StoreClientRequest extends FormRequest
             'whatsapp.unique' => 'Ya existe un cliente o usuario con este teléfono.',
             'email.email' => 'El correo es opcional, pero debe tener un formato válido.',
             'email.unique' => 'Ya existe un cliente o usuario con este correo.',
+            'birth_date.date' => 'La fecha de nacimiento debe ser una fecha válida.',
+            'birth_date.before' => 'La fecha de nacimiento debe ser anterior a hoy.',
             'consent_notifications.boolean' => 'El consentimiento de notificaciones debe ser verdadero o falso.',
         ];
     }

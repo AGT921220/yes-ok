@@ -2,64 +2,87 @@
 
 namespace App\Features\Appointments\Jobs;
 
+use App\Enums\AppointmentStatus;
+use App\Features\WhatsApp\Application\DTO\SendTextMessageInput;
+use App\Features\WhatsApp\Application\UseCases\SendWhatsappMessage;
 use App\Features\WhatsApp\Application\UseCases\SendWhatsappTemplate;
 use App\Features\WhatsApp\Domain\Templates\AppointmentConfirmationRequestTemplate;
 use App\Models\Appointment;
+use App\Support\WhatsAppAppointmentMessages;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
 
 class RemindUpcomingAppointmentsViaWhatsAppJob implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
-    private int $appointmentId;
-    public function __construct(int $appointmentId)
-    {
-        $this->appointmentId = $appointmentId;
-    }
-    public function tags()
+    public function __construct(private int $appointmentId) {}
+
+    public function tags(): array
     {
         return [
-            'event: ' . 'remind-upcomming-whatsapp',
-            'eventName: ' . 'Remind Upcoming Appointments Via WhatsApp',
-            'appointmentId: ' . $this->appointmentId,
-            'clientPhone: ' . '6144950659',
-            'clientName: ' . 'Alvaro Guilebaldo',
+            'event:remind-upcoming-whatsapp',
+            'appointmentId:'.$this->appointmentId,
         ];
     }
-    public function handle(SendWhatsappTemplate $sendWhatsappTemplate): void
+
+    public function handle(SendWhatsappMessage $sendWhatsappMessage, SendWhatsappTemplate $sendWhatsappTemplate): void
     {
-        $appointment = Appointment::with('client')->find($this->appointmentId);
-        if (! $appointment) {
-            info('Cita no encontrada para ID: ' . $this->appointmentId);
+        $appointment = Appointment::with(['client', 'services', 'staff'])->find($this->appointmentId);
+        if (! $appointment || $appointment->is_personal) {
             return;
         }
-        $user = $appointment->client ?? null;
-        if (! $user) {
-            info('Cliente no encontrado para la cita ID: ' . $this->appointmentId);
+
+        if (in_array($appointment->status, [AppointmentStatus::CANCELADA, AppointmentStatus::COMPLETADA], true)) {
             return;
         }
+
+        $client = $appointment->client;
+        if (! $client?->whatsapp || $client->consent_notifications === false) {
+            return;
+        }
+
+        $message = WhatsAppAppointmentMessages::reminder($appointment);
+
+        try {
+            $sendWhatsappMessage(new SendTextMessageInput(
+                to: $client->whatsapp,
+                message: $message,
+            ));
+        } catch (\Throwable $e) {
+            Log::warning('Recordatorio texto falló; se intenta plantilla Twilio', [
+                'appointment_id' => $this->appointmentId,
+                'error' => $e->getMessage(),
+            ]);
+            $this->fallbackTemplate($sendWhatsappTemplate, $appointment, $client->whatsapp);
+        }
+    }
+
+    private function fallbackTemplate(SendWhatsappTemplate $sendWhatsappTemplate, Appointment $appointment, string $phone): void
+    {
         $date = Carbon::parse($appointment->date)->toDateString();
         $time = Carbon::parse($appointment->start_time)->format('g:i A');
+        $staffName = $appointment->staff?->name ?: (string) config('booking.business_name', 'Yes-Ok');
+        $location = $appointment->location
+            ?: (string) config('booking.business_address', '')
+            ?: 'la dirección acordada';
+        $contact = (string) config('booking.business_phone', '') ?: $phone;
 
         $template = new AppointmentConfirmationRequestTemplate(
             $appointment->id,
-            'Alvaro Guilebaldo',
+            $staffName,
             $appointment->client->full_name,
             $date,
             $time,
-            'https://maps.app.goo.gl/tjD1vgtRgCGfoSeL7',
-            '55 1234 5678'
+            $location,
+            $contact
         );
-        $phone = '8130990229';
-        $sendWhatsappTemplate->__invoke($phone, $template);
 
-        $phone = '6144950659';
-        $sendWhatsappTemplate->__invoke($phone, $template);
+        $sendWhatsappTemplate($phone, $template);
     }
 }

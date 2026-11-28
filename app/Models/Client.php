@@ -17,6 +17,7 @@ class Client extends Model
         'maternal_surname',
         'whatsapp',
         'email',
+        'birth_date',
         'user_id',
         'consent_notifications',
         'otp_verified',
@@ -25,6 +26,7 @@ class Client extends Model
     ];
 
     protected $casts = [
+        'birth_date' => 'date',
         'consent_notifications' => 'boolean',
         'otp_verified' => 'boolean',
         'access_token_expires' => 'datetime',

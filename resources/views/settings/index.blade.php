@@ -7,8 +7,9 @@
     <div class="container-xl">
         <div class="card mb-3">
             <div class="card-body">
-                <p class="mb-1">Horario de agenda: {{ $scheduleStart }} – {{ $scheduleEnd }}</p>
-                <p class="mb-0 text-secondary">Paso entre citas: {{ $slotStep }} minutos. Se cambia en el .env (`BOOKING_SCHEDULE_START`, `BOOKING_SCHEDULE_END`, `BOOKING_SLOT_STEP_MINUTES`).</p>
+                <p class="mb-1">Horario habitual de agenda: {{ $scheduleStart }} – {{ $scheduleEnd }}</p>
+                <p class="mb-1 text-secondary">Paso entre citas: {{ $slotStep }} minutos. Se cambia en el .env (`BOOKING_SCHEDULE_START`, `BOOKING_SCHEDULE_END`, `BOOKING_SLOT_STEP_MINUTES`).</p>
+                <p class="mb-0 text-secondary">Fuera de ese horario la agenda avisa y no bloquea. Negocio WhatsApp: `BUSINESS_NAME`, `BUSINESS_PHONE`, `BUSINESS_ADDRESS`. Recordatorios: `BOOKING_REMINDER_HOURS_BEFORE`, `BOOKING_REMINDER_SAME_DAY_HOURS`.</p>
             </div>
         </div>
         <div class="card">

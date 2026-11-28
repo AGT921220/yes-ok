@@ -52,6 +52,7 @@ class UpdateClientRequest extends FormRequest
             'maternal_surname' => ['nullable', 'string'],
             'whatsapp' => $whatsappRules,
             'email' => $emailRules,
+            'birth_date' => ['nullable', 'date', 'before:today'],
             'consent_notifications' => ['sometimes', 'boolean'],
         ];
     }
@@ -87,6 +88,8 @@ class UpdateClientRequest extends FormRequest
             'whatsapp.regex' => 'El número debe tener exactamente 10 dígitos (México).',
             'whatsapp.unique' => 'Ya existe un cliente con este WhatsApp.',
             'email.email' => 'El correo electrónico debe tener un formato válido.',
+            'birth_date.date' => 'La fecha de nacimiento debe ser una fecha válida.',
+            'birth_date.before' => 'La fecha de nacimiento debe ser anterior a hoy.',
             'consent_notifications.boolean' => 'El consentimiento de notificaciones debe ser verdadero o falso.',
         ];
     }

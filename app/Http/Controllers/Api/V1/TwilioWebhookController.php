@@ -5,6 +5,8 @@ namespace App\Http\Controllers\Api\V1;
 use App\Enums\AppointmentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
+use App\Models\Client;
+use App\Services\AppointmentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -46,38 +48,21 @@ class TwilioWebhookController extends Controller
                 if ($type == Appointment::CANCELLATION_WHATSAPP_TEXT_ACTION) {
                     $appointment = Appointment::find($appointmentId);
                     if ($appointment) {
-                        $appointment->status = AppointmentStatus::CANCELADA;
-                        $appointment->save();
+                        app(AppointmentService::class)->cancel(
+                            $appointment,
+                            'Cancelada por el cliente desde WhatsApp',
+                            true
+                        );
                     }
                 }
             }
-            // Validar firma de Twilio (opcional pero recomendado)
-            // $this->validateTwilioSignature($request);
 
-            // $from = $request->input('From', '');
-            // $to = $request->input('To', '');
-            // $body = $request->input('Body', '');
-            // $messageSid = $request->input('MessageSid', '');
-            // $accountSid = $request->input('AccountSid', '');
-            // $numMedia = (int) $request->input('NumMedia', 0);
+            $body = strtoupper(trim((string) $request->input('Body', '')));
+            $from = $this->normalizePhoneNumber((string) $request->input('From', ''));
+            if ($body !== '' && $from !== '') {
+                $this->applyTextConfirmation($from, $body);
+            }
 
-            // Log::info('Mensaje entrante de Twilio WhatsApp', [
-            //     'message_sid' => $messageSid,
-            //     'from' => $from,
-            //     'to' => $to,
-            //     'body' => $body,
-            //     'num_media' => $numMedia,
-            // ]);
-
-            // Normalizar número (remover prefijo whatsapp:)
-            // $normalizedFrom = $this->normalizePhoneNumber($from);
-            // $normalizedTo = $this->normalizePhoneNumber($to);
-
-            // TODO: Aquí puedes procesar el mensaje según tu lógica de negocio
-            // Ejemplo: crear evento, guardar en BD, enviar a cola, etc.
-            // Por ahora solo logueamos
-
-            // Respuesta a Twilio (TwiML opcional, o simplemente 200 OK)
             return response()->json([
                 'status' => 'received',
             ], 200);
@@ -149,6 +134,52 @@ class TwilioWebhookController extends Controller
     private function normalizePhoneNumber(string $phone): string
     {
         return str_replace('whatsapp:', '', $phone);
+    }
+
+    /**
+     * Respuestas de texto CONFIRMO / CANCELAR (doble confirmación estilo AgendaPro).
+     */
+    private function applyTextConfirmation(string $from, string $body): void
+    {
+        $digits = preg_replace('/\D/', '', $from) ?: '';
+        $local = strlen($digits) > 10 ? substr($digits, -10) : $digits;
+        if ($local === '') {
+            return;
+        }
+
+        $client = Client::query()
+            ->where('whatsapp', $local)
+            ->orWhere('whatsapp', $digits)
+            ->orWhere('whatsapp', 'like', '%'.$local)
+            ->first();
+        if (! $client) {
+            return;
+        }
+
+        $appointment = Appointment::query()
+            ->where('client_id', $client->id)
+            ->whereIn('status', [AppointmentStatus::PENDIENTE->value, AppointmentStatus::CONFIRMADA->value])
+            ->whereDate('date', '>=', now()->toDateString())
+            ->orderBy('date')
+            ->orderBy('start_time')
+            ->first();
+        if (! $appointment) {
+            return;
+        }
+
+        if (str_contains($body, 'CONFIRMO') || $body === 'SI' || $body === 'SÍ') {
+            $appointment->status = AppointmentStatus::CONFIRMADA;
+            $appointment->save();
+            return;
+        }
+
+        if (str_contains($body, 'CANCELAR') || str_contains($body, 'CANCEL')) {
+            app(AppointmentService::class)->cancel(
+                $appointment,
+                'Cancelada por el cliente respondiendo CANCELAR por WhatsApp',
+                true
+            );
+        }
     }
 
     /**

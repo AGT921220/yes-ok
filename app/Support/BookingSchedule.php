@@ -36,9 +36,26 @@ class BookingSchedule
     public static function validationMessagePrefix(): string
     {
         return sprintf(
-            'Horario no permitido. Disponible de lunes a sábado de %s a %s. Use "Forzar Cita" si aplica.',
-            trim((string) config('booking.schedule_start', '12:00')),
-            trim((string) config('booking.schedule_end', '20:00'))
+            'Horario no permitido. Disponible de lunes a sábado (horario habitual %s a %s). Use "Horario completo" si aplica.',
+            trim((string) config('booking.schedule_start', '07:00')),
+            trim((string) config('booking.schedule_end', '21:00'))
+        );
+    }
+
+    public static function isOutsideHabitualHours(string $startTime, string $endTime): bool
+    {
+        $startNorm = strlen($startTime) === 5 ? $startTime.':00' : $startTime;
+        $endNorm = strlen($endTime) === 5 ? $endTime.':00' : $endTime;
+
+        return $startNorm < self::normalizedStart() || $endNorm > self::normalizedEnd();
+    }
+
+    public static function outsideHoursWarning(): string
+    {
+        return sprintf(
+            'Fuera del horario habitual del negocio (%s–%s). La cita sí se puede guardar: solo se avisa, no se bloquea.',
+            trim((string) config('booking.schedule_start', '07:00')),
+            trim((string) config('booking.schedule_end', '21:00'))
         );
     }
 

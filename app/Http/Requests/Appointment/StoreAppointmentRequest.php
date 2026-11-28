@@ -52,8 +52,10 @@ class StoreAppointmentRequest extends FormRequest
      */
     public function rules(): array
     {
+        $isPersonal = $this->boolean('is_personal');
+
         return [
-            'client_id' => ['required', 'integer', 'exists:clients,id'],
+            'client_id' => [$isPersonal ? 'nullable' : 'required', 'integer', 'exists:clients,id'],
             'staff_user_id' => ['nullable', 'integer', 'exists:users,id'],
             'date' => ['required', 'date', 'after_or_equal:today'],
             'start_time' => ['required', 'date_format:H:i'],
@@ -63,6 +65,9 @@ class StoreAppointmentRequest extends FormRequest
             'status' => ['nullable', Rule::enum(AppointmentStatus::class)],
             'notes' => ['nullable', 'string'],
             'reason' => ['nullable', 'string', 'max:500'],
+            'location' => ['nullable', 'string', 'max:500'],
+            'is_personal' => ['sometimes', 'boolean'],
+            'title' => [$isPersonal ? 'required' : 'nullable', 'string', 'max:255'],
             'forced' => ['sometimes', 'boolean'],
             'type' => ['nullable', 'string', Rule::in(['presencial', 'virtual'])],
             'google_calendar_id' => ['nullable', 'string', 'max:500'],
@@ -80,6 +85,8 @@ class StoreAppointmentRequest extends FormRequest
             'client_id.required' => 'El cliente es requerido.',
             'client_id.integer' => 'El ID del cliente debe ser un número.',
             'client_id.exists' => 'El cliente seleccionado no existe.',
+            'title.required' => 'La cita personal requiere un título.',
+            'location.max' => 'El lugar no puede exceder 500 caracteres.',
             'date.required' => 'La fecha es requerida.',
             'date.date' => 'La fecha debe tener un formato válido.',
             'date.after_or_equal' => 'La fecha debe ser hoy o una fecha futura.',

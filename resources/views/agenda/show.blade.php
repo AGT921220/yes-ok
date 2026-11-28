@@ -12,8 +12,19 @@
         <div class="col-lg-7">
             <div class="card">
                 <div class="card-body">
-                    <h2 class="mb-1">{{ $appointment->client?->full_name }}</h2>
-                    <p class="text-secondary mb-3">{{ $appointment->date->format('Y-m-d') }} · {{ substr((string) $appointment->start_time, 0, 5) }}–{{ substr((string) $appointment->end_time, 0, 5) }}</p>
+                    <h2 class="mb-1">{{ $appointment->displayName() }}</h2>
+                    <p class="text-secondary mb-2">{{ $appointment->date->format('Y-m-d') }} · {{ substr((string) $appointment->start_time, 0, 5) }}–{{ substr((string) $appointment->end_time, 0, 5) }}</p>
+                    <p class="mb-2">
+                        <span class="estado est-{{ strtolower($appointment->status->value) }}">
+                            {{ ['PENDIENTE' => 'Pendiente de confirmar', 'CONFIRMADA' => 'Confirmada', 'CANCELADA' => 'Cancelada'][$appointment->status->value] ?? $appointment->status->value }}
+                        </span>
+                    </p>
+                    @if ($appointment->location)
+                        <p class="mb-1"><strong>Lugar:</strong> {{ $appointment->location }}</p>
+                    @endif
+                    @if ($appointment->client?->birth_date)
+                        <p class="mb-1"><strong>Nacimiento:</strong> {{ $appointment->client->birth_date->format('d/m/Y') }}</p>
+                    @endif
                     @if ($appointment->reason)
                         <p class="mb-0">{{ $appointment->reason }}</p>
                     @endif

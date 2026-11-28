@@ -9,6 +9,16 @@ y este proyecto adhiere a [Semantic Versioning](https://semver.org/lang/es/).
 
 ## [Unreleased]
 
+### Added - 2026-11-28 — Mejoras estilo AgendaPro
+
+- Fecha de nacimiento en ficha de cliente (`clients.birth_date`).
+- Lugar/ubicación en cita (`appointments.location`) y cita personal (`is_personal`, `title`, `client_id` nullable).
+- Horario habitual configurable (default 07:00–21:00); fuera de horario se avisa y no se bloquea.
+- Confirmación WhatsApp automática al guardar cita (`SendAppointmentConfirmationWhatsAppJob`).
+- Recordatorios con doble confirmación (24 h + mismo día) y respuesta `CONFIRMO`/`CANCELAR`.
+- Agenda móvil primero: selector de semana con días grandes, tarjetas con estado, vista semanal amplia en escritorio.
+- Referencia y prototipo en `docs/mejoras-agendapro-2026-11-25/`.
+
 ### Added - 2026-02-05
 
 #### Factories y Seeders
